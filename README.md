@@ -37,9 +37,8 @@ BREVO_API_KEY=your_brevo_api_key
 # Supports "Name <email>" format or plain email
 EMAIL_FROM=Overpump <alerts@yourdomain.com>
 
-# Optional — comma-separated list of alert recipients
-# Defaults to the hardcoded list in futures-scanner.service.ts
-SCANNER_ALERT_RECIPIENTS=you@example.com,other@example.com
+# Required — comma-separated list of alert recipients (no email is sent without it)
+ALERT_RECIPIENTS=you@example.com,other@example.com
 
 # Optional — run a scan immediately on startup (default: false)
 SCANNER_RUN_ON_START=true

@@ -22,11 +22,6 @@ const MIN_RANGE_PERCENT = 10_000;
 const KLINES_INTERVAL = '1h';
 const KLINES_LIMIT = 1000;
 
-const DEFAULT_ALERT_RECIPIENTS = [
-  'obinna.ezedei@gmail.com',
-  'specialobyno@gmail.com',
-];
-
 /** Klines with limit 1000 → weight 5; keep concurrency at 1 unless you raise delay. */
 const DEFAULT_BATCH_CONCURRENCY = 10;
 const DEFAULT_BATCH_DELAY_MS = suggestedDelayMsBetweenBatches(
@@ -240,15 +235,16 @@ export class FuturesScannerService implements OnModuleInit {
     }
   }
 
+  /** Comma-separated ALERT_RECIPIENTS (SCANNER_ALERT_RECIPIENTS still read as a fallback). */
   private getRecipients(): string[] {
-    const raw = this.config.get<string>('SCANNER_ALERT_RECIPIENTS');
-    if (raw && raw.trim().length > 0) {
-      return raw
-        .split(',')
-        .map((e) => e.trim())
-        .filter(Boolean);
-    }
-    return [...DEFAULT_ALERT_RECIPIENTS];
+    const raw =
+      this.config.get<string>('ALERT_RECIPIENTS') ??
+      this.config.get<string>('SCANNER_ALERT_RECIPIENTS') ??
+      '';
+    return raw
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean);
   }
 
   private getEmailFrom(): string | undefined {
@@ -380,18 +376,24 @@ export class FuturesScannerService implements OnModuleInit {
       return hits;
     }
 
+    const recipients = this.getRecipients();
+    if (recipients.length === 0) {
+      this.logger.error('ALERT_RECIPIENTS missing — skipping email.');
+      return hits;
+    }
+
     const { text, html } = buildEmailBodies(newAlerts);
     const subject = `[Overpump] ${newAlerts.length} Binance futures symbol(s) — range ≥ ${MIN_RANGE_PERCENT}% & 24h high`;
 
     try {
       await this.brevo.sendEmail({
         from,
-        to: this.getRecipients(),
+        to: recipients,
         subject,
         text,
         html,
       });
-      this.logger.log(`Alert email sent to ${this.getRecipients().join(', ')}`);
+      this.logger.log(`Alert email sent to ${recipients.join(', ')}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       this.logger.error(`Failed to send email: ${msg}`);
